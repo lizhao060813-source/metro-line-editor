@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metro Line Editor - 地铁线路编辑器</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">Metro Line Editor</div>
+    <div class="controls">
+      <label for="lineSelect">当前线路：</label>
+      <select id="lineSelect"></select>
+      <button id="addLineBtn" type="button">新建线路</button>
+      <button id="loadSampleBtn" type="button">载入示例</button>
+      <button id="exportBtn" type="button">导出 JSON</button>
+      <label class="file-btn">
+        导入 JSON
+        <input id="importInput" type="file" accept="application/json" hidden />
+      </label>
+      <button id="clearBtn" type="button" class="danger">清空</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <svg id="canvas" viewBox="0 0 800 500" aria-label="地铁线路编辑画布">
+      <defs>
+        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+          <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e5e7eb" stroke-width="1" />
+        </pattern>
+      </defs>
+      <rect width="800" height="500" fill="url(#grid)" />
+      <g id="linesLayer"></g>
+      <g id="stationsLayer"></g>
+    </svg>
+
+    <aside class="sidebar">
+      <h2>操作提示</h2>
+      <ul>
+        <li>点击画布空白处：在当前线路末尾添加新站点</li>
+        <li>点击已有站点：将该站点追加到当前线路（用于创建换乘）</li>
+      </ul>
+      <h2>当前网络统计</h2>
+      <p id="stats">站点：0 | 线路：1</p>
+      <h2>线路列表</h2>
+      <ul id="lineList" class="line-list"></ul>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
