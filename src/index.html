@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metro Line Editor — 轻量级地铁线路编辑器</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top Toolbar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand" title="Metro Line Editor v0.1.0">
+        <span class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <rect x="2" y="2" width="20" height="20" rx="6" fill="#1e293b" />
+            <path d="M6 15L10 11H15L18 8" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M10 6V18" stroke="#3b82f6" stroke-width="2.5" stroke-linecap="round" />
+            <circle cx="10" cy="11" r="2.6" fill="#ffffff" stroke="#1e293b" stroke-width="1.6" />
+          </svg>
+        </span>
+        <span class="brand-name">Metro Line Editor</span>
+        <span class="brand-version">v0.1.0</span>
+      </div>
+      <div class="divider"></div>
+      <input
+        id="networkNameInput"
+        class="network-name-input"
+        type="text"
+        value="示例城市地铁"
+        title="点击修改网络名称"
+        aria-label="地铁网络名称"
+      />
+    </div>
+
+    <div class="topbar-center">
+      <div class="btn-group" role="group" aria-label="历史操作">
+        <button id="undoBtn" class="icon-btn" type="button" title="撤销 (Ctrl+Z)" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
+        </button>
+        <button id="redoBtn" class="icon-btn" type="button" title="重做 (Ctrl+Y)" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 14l5-5-5-5" /><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="divider"></div>
+
+      <label class="inline-select" title="区间折线路由模式">
+        <span>布线</span>
+        <select id="routingSelect">
+          <option value="octilinear">45° / 90°</option>
+          <option value="orthogonal">90° 直角</option>
+          <option value="straight">直线</option>
+        </select>
+      </label>
+
+      <label class="inline-select" title="网格吸附精度">
+        <span>吸附</span>
+        <select id="snapSelect">
+          <option value="20">20px</option>
+          <option value="10">10px</option>
+          <option value="0">关闭</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="topbar-right">
+      <button id="loadSampleBtn" class="btn" type="button" title="载入内置示例地铁网络">示例</button>
+      <label class="btn" title="导入 JSON 文件">
+        导入
+        <input id="importInput" type="file" accept=".json,application/json" hidden />
+      </label>
+      <div class="dropdown" id="exportDropdown">
+        <button id="exportMenuBtn" class="btn btn-primary" type="button">
+          导出
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+        <div class="dropdown-menu" id="exportMenu">
+          <button type="button" id="exportJsonBtn">导出 JSON 数据</button>
+          <button type="button" id="exportSvgBtn">导出 SVG 矢量图</button>
+          <button type="button" id="exportPngBtn">导出 PNG 高清图</button>
+        </div>
+      </div>
+      <button id="clearBtn" class="btn btn-danger-ghost" type="button" title="清空画布">清空</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+    <!-- Left Tool Rail -->
+    <aside class="tool-rail" aria-label="编辑工具">
+      <button class="tool-btn active" data-tool="select" type="button" title="选择 / 移动站点 (V)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 3l14 8-7 2-3 7-4-17z" />
+        </svg>
+        <span>选择</span>
+      </button>
+      <button class="tool-btn" data-tool="add" type="button" title="添加站点并连入当前线路 (A)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="7" />
+          <line x1="12" y1="9" x2="12" y2="15" />
+          <line x1="9" y1="12" x2="15" y2="12" />
+        </svg>
+        <span>加站</span>
+      </button>
+      <button class="tool-btn" data-tool="connect" type="button" title="将已有站点连入当前线路 (C)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="18" cy="6" r="3" />
+          <path d="M8.5 15.5L15.5 8.5" />
+        </svg>
+        <span>连线</span>
+      </button>
+      <button class="tool-btn" data-tool="delete" type="button" title="移除或删除站点 (D)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="3 6 5 6 21 6" />
+          <path d="M19 6l-1 14H6L5 6" />
+          <path d="M10 11v6M14 11v6" />
+        </svg>
+        <span>删除</span>
+      </button>
+
+      <div class="rail-spacer"></div>
+
+      <button id="toggleGridBtn" class="tool-btn active" type="button" title="显示 / 隐藏网格 (G)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <line x1="9" y1="3" x2="9" y2="21" />
+          <line x1="15" y1="3" x2="15" y2="21" />
+          <line x1="3" y1="9" x2="21" y2="9" />
+          <line x1="3" y1="15" x2="21" y2="15" />
+        </svg>
+        <span>网格</span>
+      </button>
+      <button id="fitViewBtn" class="tool-btn" type="button" title="适应视图 (F)">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+        </svg>
+        <span>居中</span>
+      </button>
+    </aside>
+
+    <!-- Canvas Area -->
+    <main class="canvas-stage" id="canvasStage">
+      <svg id="canvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" aria-label="地铁线路编辑画布">
+        <defs>
+          <pattern id="gridMinor" width="20" height="20" patternUnits="userSpaceOnUse">
+            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f1f5f9" stroke-width="1" />
+          </pattern>
+          <pattern id="gridMajor" width="100" height="100" patternUnits="userSpaceOnUse">
+            <rect width="100" height="100" fill="url(#gridMinor)" />
+            <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#e2e8f0" stroke-width="1" />
+          </pattern>
+        </defs>
+        <g id="viewportGroup">
+          <rect id="gridBg" x="-4000" y="-4000" width="9600" height="9600" fill="url(#gridMajor)" />
+          <g id="linesLayer"></g>
+          <g id="previewLayer"></g>
+          <g id="stationsLayer"></g>
+        </g>
+      </svg>
+
+      <!-- Floating Zoom & Status Bar -->
+      <div class="status-bar">
+        <div class="status-left">
+          <span id="toolHint">选择模式：点击或拖动站点；按住空格拖动画布</span>
+        </div>
+        <div class="status-right">
+          <span id="coordDisplay">X: 0, Y: 0</span>
+          <span class="sep">·</span>
+          <span id="statsDisplay">0 站 · 0 线 · 0 换乘</span>
+          <span class="sep">·</span>
+          <div class="zoom-controls">
+            <button id="zoomOutBtn" type="button" title="缩小">−</button>
+            <button id="zoomResetBtn" type="button" title="重置缩放">100%</button>
+            <button id="zoomInBtn" type="button" title="放大">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Toast Container -->
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </main>
+
+    <!-- Right Inspector Sidebar -->
+    <aside class="inspector">
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="design" role="tab" aria-selected="true" type="button">线路与属性</button>
+        <button class="tab" data-tab="json" role="tab" aria-selected="false" type="button">JSON 数据</button>
+      </div>
+
+      <!-- Design Tab -->
+      <div class="tab-panel active" id="panel-design">
+        <section class="panel-section">
+          <div class="section-header">
+            <h2>线路列表</h2>
+            <button id="addLineBtn" class="btn btn-xs" type="button">+ 新建线路</button>
+          </div>
+          <ul id="lineList" class="line-list"></ul>
+        </section>
+
+        <section class="panel-section" id="linePropsSection">
+          <div class="section-header">
+            <h2>当前线路属性</h2>
+            <button id="deleteLineBtn" class="btn btn-xs btn-danger-ghost" type="button" title="删除当前线路">删除</button>
+          </div>
+          <div id="linePropsForm" class="props-form">
+            <div class="field-row">
+              <label for="lineNameInput">名称</label>
+              <input id="lineNameInput" type="text" placeholder="例如：1号线" />
+            </div>
+            <div class="field-row">
+              <label>颜色</label>
+              <div class="color-picker-wrap">
+                <input id="lineColorInput" type="color" value="#e53935" />
+                <div id="colorPalette" class="palette"></div>
+              </div>
+            </div>
+            <div class="field-row">
+              <label for="lineWidthInput">线宽</label>
+              <div class="range-wrap">
+                <input id="lineWidthInput" type="range" min="4" max="12" step="1" value="7" />
+                <span id="lineWidthValue">7px</span>
+              </div>
+            </div>
+            <div class="checkbox-row">
+              <label><input id="lineLoopInput" type="checkbox" /> 环线闭合</label>
+              <label><input id="lineDashedInput" type="checkbox" /> 虚线（规划中）</label>
+            </div>
+            <div class="station-order-header">
+              <span>途径站点（<span id="lineStationCount">0</span>）</span>
+              <button id="reverseLineBtn" class="btn btn-xs" type="button" title="反转站点顺序">反转</button>
+            </div>
+            <ul id="lineStationsList" class="order-list"></ul>
+          </div>
+        </section>
+
+        <section class="panel-section" id="stationPropsSection" hidden>
+          <div class="section-header">
+            <h2>选中站点</h2>
+            <button id="deleteStationBtn" class="btn btn-xs btn-danger-ghost" type="button">删除站点</button>
+          </div>
+          <div class="props-form">
+            <div class="field-row">
+              <label for="stationNameInput">站名</label>
+              <input id="stationNameInput" type="text" placeholder="输入站点名称" />
+            </div>
+            <div class="field-grid-2">
+              <div class="field-row">
+                <label for="stationXInput">X</label>
+                <input id="stationXInput" type="number" step="10" />
+              </div>
+              <div class="field-row">
+                <label for="stationYInput">Y</label>
+                <input id="stationYInput" type="number" step="10" />
+              </div>
+            </div>
+            <div class="field-row">
+              <label>标签位置</label>
+              <div class="label-pos-grid" id="labelPosGrid">
+                <button type="button" data-pos="top-left" title="左上">↖</button>
+                <button type="button" data-pos="top" title="上方">↑</button>
+                <button type="button" data-pos="top-right" title="右上">↗</button>
+                <button type="button" data-pos="left" title="左侧">←</button>
+                <span class="pos-center" title="站点">●</span>
+                <button type="button" data-pos="right" title="右侧">→</button>
+                <button type="button" data-pos="bottom-left" title="左下">↙</button>
+                <button type="button" data-pos="bottom" title="下方">↓</button>
+                <button type="button" data-pos="bottom-right" title="右下">↘</button>
+              </div>
+            </div>
+            <div class="field-row">
+              <label>所属线路</label>
+              <div id="stationLinesTags" class="tag-list"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- JSON Tab -->
+      <div class="tab-panel" id="panel-json">
+        <div class="json-toolbar">
+          <button id="copyJsonBtn" class="btn btn-xs" type="button">复制</button>
+          <button id="formatJsonBtn" class="btn btn-xs" type="button">格式化</button>
+          <button id="applyJsonBtn" class="btn btn-xs btn-primary" type="button">应用到画布</button>
+        </div>
+        <textarea id="jsonEditor" spellcheck="false" aria-label="结构化 JSON 编辑器"></textarea>
+        <div id="jsonError" class="json-error" hidden></div>
+        <p class="json-tip">支持直接修改 JSON 后点击「应用到画布」，实时同步站点与线路拓扑。</p>
+      </div>
+    </aside>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

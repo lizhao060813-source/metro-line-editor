@@ -1,0 +1,56 @@
+{
+  "version": "1.0",
+  "name": "示例城市地铁",
+  "stations": [
+    { "id": "st-1", "name": "西站", "x": 180, "y": 360, "labelPos": "bottom" },
+    { "id": "st-2", "name": "科技园", "x": 320, "y": 360, "labelPos": "bottom" },
+    { "id": "st-3", "name": "人民广场", "x": 500, "y": 360, "labelPos": "bottom-right" },
+    { "id": "st-4", "name": "市政中心", "x": 680, "y": 360, "labelPos": "bottom" },
+    { "id": "st-5", "name": "东站", "x": 860, "y": 360, "labelPos": "bottom" },
+    { "id": "st-6", "name": "北站", "x": 500, "y": 140, "labelPos": "right" },
+    { "id": "st-7", "name": "体育馆", "x": 500, "y": 240, "labelPos": "right" },
+    { "id": "st-8", "name": "文化宫", "x": 500, "y": 480, "labelPos": "right" },
+    { "id": "st-9", "name": "南站", "x": 500, "y": 600, "labelPos": "right" },
+    { "id": "st-10", "name": "大学城", "x": 320, "y": 240, "labelPos": "top-left" },
+    { "id": "st-11", "name": "会展中心", "x": 680, "y": 240, "labelPos": "top-right" },
+    { "id": "st-12", "name": "机场快线站", "x": 820, "y": 140, "labelPos": "top" }
+  ],
+  "lines": [
+    {
+      "id": "line-1",
+      "name": "1号线",
+      "color": "#e53935",
+      "width": 7,
+      "loop": false,
+      "dashed": false,
+      "stationIds": ["st-1", "st-2", "st-3", "st-4", "st-5"]
+    },
+    {
+      "id": "line-2",
+      "name": "2号线",
+      "color": "#1e88e5",
+      "width": 7,
+      "loop": false,
+      "dashed": false,
+      "stationIds": ["st-6", "st-7", "st-3", "st-8", "st-9"]
+    },
+    {
+      "id": "line-3",
+      "name": "3号线",
+      "color": "#43a047",
+      "width": 7,
+      "loop": false,
+      "dashed": false,
+      "stationIds": ["st-2", "st-10", "st-7", "st-11", "st-4"]
+    },
+    {
+      "id": "line-4",
+      "name": "机场线",
+      "color": "#fb8c00",
+      "width": 6,
+      "loop": false,
+      "dashed": true,
+      "stationIds": ["st-11", "st-12"]
+    }
+  ]
+}
